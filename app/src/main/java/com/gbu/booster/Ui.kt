@@ -1,4 +1,74 @@
-CharSequence?, a: Int, b: Int, c: Int) {}
+package com.gbu.booster
+
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.text.Editable
+import android.text.TextWatcher
+import android.view.Choreographer
+import android.view.MotionEvent
+import android.view.View
+import android.widget.Button
+import android.widget.CheckBox
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.TextView
+
+object C {
+    val BG = 0xFF0A0C18.toInt(); val BAR = 0xFF10132A.toInt(); val CARD = 0xFF151A36.toInt(); val STROKE = 0xFF262C57.toInt()
+    val BLUE = 0xFF3D7BFF.toInt(); val PURPLE = 0xFF8B5CF6.toInt(); val TEXT = 0xFFE8EAF6.toInt(); val SUB = 0xFF8E94B8.toInt()
+    val OK = 0xFF3DDC97.toInt(); val BAD = 0xFFFF5C7A.toInt()
+}
+
+fun Context.dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+
+fun Context.tv(t: String, size: Float = 14f, color: Int = C.TEXT, bold: Boolean = false) = TextView(this).apply {
+    text = t; textSize = size; setTextColor(color); if (bold) setTypeface(typeface, Typeface.BOLD)
+}
+
+fun Context.card() = LinearLayout(this).apply {
+    orientation = LinearLayout.VERTICAL
+    setPadding(dp(14), dp(12), dp(14), dp(12))
+    background = GradientDrawable().apply { setColor(C.CARD); cornerRadius = dp(16).toFloat(); setStroke(dp(1), C.STROKE) }
+    layoutParams = LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, dp(8), 0, 0) }
+}
+
+fun Context.skin(b: Button, selected: Boolean) {
+    b.background = if (selected) GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(C.BLUE, C.PURPLE)).apply { cornerRadius = dp(14).toFloat() }
+    else GradientDrawable().apply { setColor(C.CARD); cornerRadius = dp(14).toFloat(); setStroke(dp(1), C.STROKE) }
+}
+
+fun Context.btn(t: String, primary: Boolean = false, onClick: () -> Unit) = Button(this).apply {
+    text = t; setTextColor(C.TEXT); textSize = 13f; isAllCaps = false; stateListAnimator = null
+    setTypeface(typeface, Typeface.BOLD); skin(this, primary)
+    setOnClickListener { onClick() }
+    setOnTouchListener { v, e ->
+        when (e.action) {
+            MotionEvent.ACTION_DOWN -> v.animate().scaleX(0.95f).scaleY(0.95f).setDuration(90).start()
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> v.animate().scaleX(1f).scaleY(1f).setDuration(120).start()
+        }
+        false
+    }
+}
+
+fun Context.cb(t: String, checked: Boolean, onChange: (Boolean) -> Unit) = CheckBox(this).apply {
+    text = t; setTextColor(C.TEXT); textSize = 12f; isChecked = checked
+    setOnCheckedChangeListener { _, on -> onChange(on) }
+}
+
+fun Context.edit(hint: String, value: String, number: Boolean = false) = EditText(this).apply {
+    this.hint = hint; setText(value); setTextColor(C.TEXT); setHintTextColor(C.SUB); textSize = 14f
+    if (number) inputType = android.text.InputType.TYPE_CLASS_NUMBER
+    background = GradientDrawable().apply { setColor(C.CARD); cornerRadius = dp(12).toFloat(); setStroke(dp(1), C.STROKE) }
+    setPadding(dp(12), dp(10), dp(12), dp(10))
+    layoutParams = LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, dp(6), 0, 0) }
+}
+
+fun EditText.onText(f: () -> Unit) = addTextChangedListener(object : TextWatcher {
+    override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
     override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) { f() }
     override fun afterTextChanged(s: Editable?) {}
 })
